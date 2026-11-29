@@ -12,6 +12,7 @@ are not visible from the call site and are therefore easy to get wrong.
 npm install
 npm run dev        # playground at dev/
 npm test           # vitest, single run
+npm run test:coverage  # vitest with v8 coverage, fails under the thresholds in vitest.config.ts
 npm run test:watch
 npm run lint       # eslint src
 npm run typecheck  # tsc --noEmit
@@ -19,9 +20,9 @@ npm run build      # library build
 npm run format     # prettier over src
 ```
 
-**A change is not done until `npm run lint`, `npm run typecheck` and `npm test` all pass.** CI
-runs exactly those three, in that order, on Node 20 (`.github/workflows/ci.yml`), so a green
-local run and a green CI run mean the same thing. Lint is first there, so a formatting slip
+**A change is not done until `npm run lint`, `npm run typecheck` and `npm run test:coverage` all
+pass.** CI runs exactly those three, in that order, on Node 20 (`.github/workflows/ci.yml`), so a
+green local run and a green CI run mean the same thing. Lint is first there, so a formatting slip
 fails the job before any test has run. `npm run build` is not in CI; run it anyway
 when you touch anything under `src/`, because the library build resolves the `@/` alias
 differently from `tsc` and is the only step that would catch a bad import path.

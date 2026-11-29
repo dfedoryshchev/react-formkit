@@ -13,5 +13,17 @@ export default defineConfig({
         setupFiles: ['./tests/setup.ts'],
         // run files sequentially - avoids jsdom worker-timeout flakiness here.
         fileParallelism: false,
+        coverage: {
+            provider: 'v8',
+            include: ['src/**/*.{ts,tsx}'],
+            exclude: ['src/**/*.d.ts'],
+            reporter: ['text-summary'],
+            thresholds: {
+                statements: 95,
+                branches: 87,
+                functions: 96,
+                lines: 97,
+            },
+        },
     },
 })
