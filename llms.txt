@@ -5,7 +5,7 @@
 > required indicators, the validation messages and the rendered controls from that single
 > declaration.
 
-Version 0.2.1, MIT. Built against React 19, react-hook-form 7, @hookform/resolvers 5.1+ and
+Version 0.2.1, MIT. Built against React 19, react-hook-form 7, @hookform/resolvers 5.1+, 6 or 7 and
 zod 4.3+; zod 3 is not supported.
 `react-select` and `react-phone-input-2` back the multiselect and phone controls, but the package
 root imports both at the top level, so they have to be installed even by an app that uses neither.
