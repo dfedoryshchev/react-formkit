@@ -1,6 +1,50 @@
 # react-formkit
 
-React + TypeScript form component library built on React Hook Form and Zod.
+Describe a form once and render it with the components you already use.
+
+react-formkit is a React + TypeScript form layer on React Hook Form and Zod. You declare the
+fields once, as JSX or as a plain data config, and the library derives everything else from that
+one declaration: the Zod schema, the default values, the required markers, the validation
+messages and the rendered controls. A config is drawn through a renderer registry, so the same
+config renders with the built-in native controls, with Mantine, or with renderers you write.
+
+```tsx
+import { SchemaForm, type FormConfig } from '@react-formkit/core'
+import { mantineRenderers } from '@react-formkit/core/mantine'
+
+const signup: FormConfig = [
+    { name: 'fullName', type: 'text', label: 'Full name', validation: ['required'] },
+    { name: 'email', type: 'email', label: 'Email', validation: ['required', { rule: 'email' }] },
+    { name: 'age', type: 'numeric', label: 'Age', validation: [{ rule: 'min', value: 18 }] },
+]
+
+// native controls
+<SchemaForm config={signup} onSubmit={save} buttonLabel="Sign up" />
+
+// the same config, drawn with Mantine inputs (inside your MantineProvider)
+<SchemaForm config={signup} renderers={mantineRenderers} onSubmit={save} buttonLabel="Sign up" />
+```
+
+## What you get
+
+- **One declaration, every derived piece.** A config produces its own Zod schema and defaults; a
+  JSX form reads its required markers straight from your schema. No second list of fields to keep
+  in step.
+- **Forms as data.** A config is a plain array, so it can come from an API, a CMS, a feature flag
+  or a model's output. `examples/form-from-prompt` renders one loaded from a JSON file.
+- **A renderer seam.** The config path resolves every field to a renderer before drawing it.
+  The native renderer is the default, a Mantine registry ships in the package, and any other kit is
+  a registry of your own.
+- **Eighteen control types** through one `type` prop, from `text` to `phone`.
+- **Validation that stays yours.** Ready-made Zod validators, debounced async checks with a
+  per-field pending flag, cross-field rules, and one message map you can translate app-wide or
+  per form.
+- **Nested values.** Groups submit as objects, repeated groups as arrays of objects, and
+  conditional fields validate only while they are visible.
+- **Submission states.** A loading overlay that holds focus, a success callback that receives what
+  your handler returned, and success content that takes the form's place.
+- **Guides for coding agents** in the package itself: `CLAUDE.md` for code that uses the library,
+  `AGENTS.md` for changes to it, `llms.txt` as the index.
 
 ## Install
 
@@ -12,47 +56,19 @@ npm install react react-dom react-hook-form @hookform/resolvers zod
 npm install react-select react-phone-input-2
 ```
 
-`react-select` and `react-phone-input-2` are not optional. Everything is exported from the
-package root, and that barrel imports `MultiSelectInput` and `PhoneInput` at the top level, so
-importing anything at all from `@react-formkit/core` resolves both - including a form that uses
-neither control.
+The peers are React 19, react-hook-form 7.58+, `@hookform/resolvers` 5.1+, 6 or 7, and Zod 4.3+
+(Zod 3 is not supported). `react-select` and `react-phone-input-2` are not optional: the package
+root imports `MultiSelectInput` and `PhoneInput` at the top level, so importing anything from
+`@react-formkit/core` resolves both, even in a form that uses neither control.
 
-The Mantine renderers live behind their own entry point, `@react-formkit/core/mantine`, and need
-`@mantine/core` and `@mantine/hooks` 9 only if you import them. Nothing on the package root
-reaches Mantine.
+For Mantine, add `@mantine/core` and `@mantine/hooks` 9. They are optional peers, reached only
+through `@react-formkit/core/mantine`; nothing on the package root imports Mantine.
 
-## Architecture
+## Two ways to build a form
 
-```
-Form / BasicForm (FormProvider + zodResolver + ValidationSchemaContext)
-  └─ FormField (useController bridge + useIsFieldRequired)
-       └─ Field (HOC composition: withRequired -> withFieldMessage -> withLabel -> withControlProps)
-            └─ Control (type router)
-                 └─ TextInput | NumericInput | SelectInput | SwitchInput | ...
-```
+Both go through the same runtime. Pick by where the fields come from.
 
-## Controls
-
-| Type                 | Component             | Description                                   |
-| -------------------- | --------------------- | --------------------------------------------- |
-| `text`               | TextInput             | Standard text input                           |
-| `numeric`            | NumericInput          | Number input with empty value handling        |
-| `textarea`           | TextareaInput         | Multi-line text                               |
-| `select`             | SelectInput           | Dropdown with typed options and serialization |
-| `checkbox`           | CheckboxInput         | Boolean checkbox                              |
-| `checkbox-group`     | CheckboxGroup         | Multi-select checkboxes                       |
-| `radio`              | RadioGroup            | Radio button group                            |
-| `switch`             | SwitchInput           | Toggle switch                                 |
-| `password`           | PasswordInput         | Password with show/hide toggle                |
-| `email`              | EmailInput            | Email input                                   |
-| `url`                | UrlInput              | URL input                                     |
-| `date` / `time` / `datetime` | DateInput / TimeInput / DateTimeInput | Date and time pickers         |
-| `multiselect`        | MultiSelectInput      | Multi-value select (react-select)             |
-| `autocomplete`       | AutocompleteInput     | Text input with datalist suggestions          |
-| `multi-autocomplete` | MultiAutocompleteInput | Tag input (type + Enter)                     |
-| `phone`              | PhoneInput            | Phone input with country code (react-phone-input-2) |
-
-## Usage
+### JSX, when the form is known when you write it
 
 ```tsx
 import { Form, FormField } from '@react-formkit/core'
@@ -61,107 +77,32 @@ import { z } from 'zod'
 const schema = z.object({
     name: z.string().min(2, 'Too short'),
     email: z.string().email(),
-    role: z.string().min(1, 'Required'),
+    role: z.string().min(1),
 })
 
-const MyForm = () => (
-    <Form buttonLabel="Submit" onSubmit={console.log} validationSchema={schema}>
+const roles = [
+    { label: 'Developer', value: 'dev' },
+    { label: 'Designer', value: 'design' },
+]
+
+const ProfileForm = () => (
+    <Form validationSchema={schema} onSubmit={console.log} buttonLabel="Save">
         <FormField name="name" type="text" label="Name" />
         <FormField name="email" type="email" label="Email" />
-        <FormField name="role" type="select" label="Role" options={roleOptions} />
+        <FormField name="role" type="select" label="Role" options={roles} />
     </Form>
 )
 ```
 
-`BasicForm` is the same pipeline without the built-in submit button - use it when you supply your own controls.
+The required marker comes from the schema: an optional or nullable field goes unmarked, and a
+string field is marked once it has `min(1)` or comes from the `required()` validator. `Form`
+renders a loading-aware submit button; `BasicForm` is the same pipeline when you bring your own.
 
-### Submission outcome
-
-A submit has two sides and both are props on `Form` and `BasicForm`. While the handler is in flight, `loadingOverlay` blocks the form; once it has resolved, `onSuccess` fires and `successContent` takes the form's place:
-
-```tsx
-const OrderForm = () => (
-    <Form
-        onSubmit={createOrder}
-        onSuccess={(order) => navigate(`/orders/${order.id}`)}
-        successContent={<p>Thanks - your order is on its way.</p>}
-        loadingOverlay
-    >
-        <FormField name="email" type="email" label="Email" />
-    </Form>
-)
-```
-
-`onSuccess` receives what `onSubmit` resolved to and the values that were submitted, so a handler that returns the created record hands it straight to whatever comes next. Neither side runs when the schema rejects the form or when the handler throws.
-
-`successContent` replaces the form. Pass `keepFormOnSuccess` to render it alongside instead, which is what a form that can be submitted more than once wants - a confirmation rather than the next screen. It shows from the submit that succeeded until the next submit is in flight, and comes back when that one succeeds.
-
-The overlay blocks the form for real: it paints above the form's own positioned content, the form stops receiving pointer events, and keyboard focus is moved into the overlay and held there until it closes, when it returns to the control that had it. The markup carries `.fk-form-loading-overlay`, and the success content `.fk-form-success`.
-
-## Validation
+### A config, when the fields come from data
 
 ```tsx
-import { required, email, minLength, phone } from '@react-formkit/core' // common
-import { positive, between, integer, percentage } from '@react-formkit/core' // numbers
-import { latinOnly, cyrillicOnly, digitsOnly } from '@react-formkit/core' // charset
-import { personName, companyName } from '@react-formkit/core' // presets
-```
+import { Form, ConfigFields, useFormFromConfig, type FormConfig } from '@react-formkit/core'
 
-Required fields are detected from the schema - a field with `.describe('required')` or `min(1)` shows the required indicator automatically via `useIsFieldRequired`. Cross-field rules go through `useFormLevelValidators`.
-
-### Async rules
-
-`asyncCheck` wraps a field schema in a debounced remote check - "is this username still taken?". The check resolves `true` when the value is acceptable, and `mode` decides when it runs:
-
-```tsx
-import { Form, FormField, asyncCheck, required } from '@react-formkit/core'
-
-// hoist the schema: the debounce lives in the closure the validator was built with,
-// so a schema rebuilt each render restarts the window each render
-const schema = z.object({
-    username: asyncCheck(required(), isUsernameFree, { delay: 300, message: 'That username is taken' }),
-})
-
-const SignupForm = () => (
-    <Form validationSchema={schema} mode="onChange" onSubmit={console.log}>
-        <FormField name="username" type="text" label="Username" />
-    </Form>
-)
-```
-
-The check is never asked about an empty value, clearing the field cancels a request already counting down, and a verdict about a value the user has moved on from cannot decide the value now in the field. A check that throws fails open, so a network blip leaves the field submittable.
-
-`mode` is passed straight to React Hook Form (`onChange`, `onBlur`, `onTouched`, `all`, `onSubmit`) and applies to every rule on the form, not just the async ones.
-
-#### Showing that a field is waiting
-
-`useIsAsyncValidating` reports whether one field is waiting on its remote check - true from the keystroke that arms the debounce window until the verdict lands, and one uninterrupted wait across a burst of keystrokes rather than one per key:
-
-```tsx
-const UsernameField = () => {
-    const waiting = useIsAsyncValidating('username')
-    return (
-        <>
-            <FormField name="username" type="text" label="Username" />
-            {waiting && <Spinner />}
-        </>
-    )
-}
-```
-
-It works anywhere inside a `Form` or `BasicForm`, and is false for a field with no `asyncCheck` on it.
-
-React Hook Form's own per-field `isValidating` answers a different question here. The resolver parses the whole schema, so RHF marks the field whose event started the parse rather than the fields actually waiting on a request, and on submit it marks every mounted field whether it has a remote check or not.
-
-## Config-driven forms
-
-Describe a form as data and render it from a config array:
-
-```tsx
-import { Form, useFormFromConfig, ConfigFields, FormConfig } from '@react-formkit/core'
-
-// keep the config at module scope: it is fine for the array identity to change,
-// but a rule edited in place will not reach the schema - see below
 const config: FormConfig = [
     { name: 'fullName', type: 'text', label: 'Full name', validation: ['required', { rule: 'minLength', value: 2 }] },
     { name: 'email', type: 'email', label: 'Email', validation: ['required', { rule: 'email' }] },
@@ -178,9 +119,8 @@ function SignupForm() {
 }
 ```
 
-`useFormFromConfig` derives the default values and a Zod schema from the config; `ConfigFields` renders the controls onto the native Field/Control stack.
-
-`SchemaForm` does the same in one element, with `Form`'s submit button:
+`useFormFromConfig` derives the defaults and the Zod schema; `ConfigFields` draws the fields.
+When nothing goes between the two, `SchemaForm` is the same form in one element:
 
 ```tsx
 import { SchemaForm } from '@react-formkit/core'
@@ -188,176 +128,184 @@ import { SchemaForm } from '@react-formkit/core'
 <SchemaForm config={config} onSubmit={console.log} buttonLabel="Sign up" />
 ```
 
-It takes `Form`'s submit-side props (`messages`, `mode`, `onSuccess`, `successContent`,
-`keepFormOnSuccess`, `loadingOverlay`, `resetOnSubmit`) plus `renderers`, and renders any children
-after the fields. Per-form `messages` reach the config's rules here, which they do not when a
-schema from `useFormFromConfig` is passed to `Form` ready-built.
+The rules a config can carry are `required`, `minLength`, `maxLength`, `min`, `max`, `pattern` and
+`email`, each with an optional `message`. The derived values are memoised on the config's content,
+not on the array, so an inline literal rebuilt every render keeps what was typed into the form,
+and a tightened rule rebuilds the schema without a remount. The full rules for what is keyed on
+what are in [CLAUDE.md](CLAUDE.md).
 
-### What the config is keyed on
+Do not mix the two for one form: a config already produces the schema, and a second, hand-written
+one beside it is two sources of truth for the same fields.
 
-The defaults and the schema are memoised on the config's content rather than on the array, so an
-inline array literal rebuilt with the same content every render returns the same defaults and
-the same schema, and the form keeps what was typed into it.
+## Mantine
 
-The schema is keyed on each field's `name`, `type`, `validation` and `showWhen`; the defaults on
-its `name`, `type` and `defaultValue`. Tightening `minLength` from 2 to 8, swapping a `message`
-or a `pattern`, changing a `showWhen` condition or changing a `defaultValue` rebuilds the value
-that depends on it, and only that one: a changed rule does not hand the form new defaults.
+`@react-formkit/core/mantine` exports `mantineRenderers`, a registry that draws every control
+type with a Mantine input except `phone`, which Mantine has no input for and which falls back to
+the native control. Pass it to one form, as in the first example, or to a whole subtree:
 
-A function in a config, a `showWhen.test` predicate, is compared by identity. Declare it outside
-the component or memoise it; an arrow written inline in the config is a new function every render
-and rebuilds the schema every render.
+```tsx
+import '@mantine/core/styles.css'
+import { MantineProvider } from '@mantine/core'
+import { RendererProvider } from '@react-formkit/core'
+import { mantineRenderers } from '@react-formkit/core/mantine'
 
-`label`, `placeholder`, `description`, `options` and `disabled` feed neither derived value. They are read fresh
-on every render, because `fields` is the array you passed straight back.
-
-A new `defaultValue` reaches the `defaults` the hook returns, not the values of a form that is
-already mounted: those were seeded when it mounted, and react-hook-form does not reseed them on
-its own.
-
-**Duplicate field names throw.** A repeated `name` would last-win in both the defaults and the
-schema, so it is rejected instead:
-
-```
-Error: useFormFromConfig: duplicate field name(s): email
+<MantineProvider>
+    <RendererProvider renderers={mantineRenderers}>
+        <SignupForm />
+    </RendererProvider>
+</MantineProvider>
 ```
 
-Every repeated name is listed, comma-separated. This throws during render rather than warning,
-so a config assembled from more than one source is worth de-duplicating before it reaches the
-hook.
+| Type | Mantine component |
+|---|---|
+| `text`, `email`, `url` | `TextInput` of that type |
+| `date`, `time`, `datetime` | `TextInput` of type `date`, `time`, `datetime-local` |
+| `numeric` | `NumberInput` |
+| `textarea` | `Textarea` |
+| `password` | `PasswordInput` |
+| `select` | `Select` |
+| `multiselect` | `MultiSelect` |
+| `autocomplete` | `Autocomplete` |
+| `multi-autocomplete` | `TagsInput` |
+| `checkbox` | `Checkbox` |
+| `checkbox-group` | `Checkbox.Group` |
+| `radio` | `Radio.Group` |
+| `switch` | `Switch` |
+| a `group` entry | `Fieldset`, children in a `Stack`, or a `Group` for `layout: 'row'` |
+| an `array` entry | a `Fieldset` of item `Fieldset`s, `Button`s to add and remove |
 
-### Conditional fields
+Each input is registered through `useController`, so what is typed reaches the payload, the
+required asterisk is read from the schema, a schema error shows in the input's `error` slot and a
+field's `description` in its `description` slot. The date and time inputs are the browser's own
+pickers in a Mantine wrapper, so `@mantine/dates` and `dayjs` are not needed, and they submit the
+browser's strings (`YYYY-MM-DD`, `HH:MM`, `YYYY-MM-DDTHH:MM`). Every renderer is also exported on
+its own (`MantineTextRenderer`, `MantineSelectRenderer` and so on) for a registry of your own.
 
-A field is rendered only while a sibling matches its `showWhen` condition (`is`, `isNot`, or a `test` predicate):
+### Why this and not `@mantine/form`?
+
+`@mantine/form` is Mantine's own form-state hook: you lay out each Mantine input by hand and
+connect it with `form.getInputProps(...)`. If every form you build is hand-written and will only
+ever be Mantine, it is the smaller choice.
+
+react-formkit is for the other case. The fields are described as data, and that one description
+yields the schema, the defaults, the required markers and the inputs. Mantine is one registry that
+draws it; the native controls and your own renderers are others. State and validation stay on
+React Hook Form and Zod whichever kit draws the inputs, so for a config form, moving to another kit
+is a change of registry rather than a rewrite. The cost is the extra dependencies: React Hook Form,
+Zod, and the two runtime packages above.
+
+## Validation
+
+### Ready-made validators
+
+```tsx
+import { required, email, minLength, url, phone } from '@react-formkit/core' // common
+import { positive, between, integer, percentage } from '@react-formkit/core' // numbers
+import { latinOnly, cyrillicOnly, digitsOnly } from '@react-formkit/core' // charset
+import { personName, companyName } from '@react-formkit/core' // presets
+```
+
+Each one returns a Zod schema and reads its default message from the message map.
+
+### Messages and translation
+
+Every built-in message lives in one map. Replace it app-wide with `setMessages`, or per form with
+the `messages` prop:
+
+```tsx
+import { setMessages } from '@react-formkit/core'
+
+setMessages({
+    required: 'Champ obligatoire',
+    minLength: 'Au moins {min} caracteres',
+})
+```
+
+Messages resolve when the schema is built, so a per-form `messages` prop reaches a schema the form
+builds itself: pass `validationSchema` as a function, or use `SchemaForm`, which does that for a
+config. A ready-made schema already carries its strings. Parameterised overrides can be templates
+with named placeholders, so a JSON translation file works.
+
+### Async checks
+
+`asyncCheck` wraps a field schema in a debounced remote check, and `useIsAsyncValidating` reports
+whether one field is waiting on it:
+
+```tsx
+import { Form, FormField, asyncCheck, required, useIsAsyncValidating } from '@react-formkit/core'
+import { z } from 'zod'
+
+// hoisted: the debounce lives in the closure the validator was built with
+const schema = z.object({
+    username: asyncCheck(required(), isUsernameFree, { delay: 300, message: 'That username is taken' }),
+})
+
+const UsernameField = () => {
+    const waiting = useIsAsyncValidating('username')
+    return (
+        <>
+            <FormField name="username" type="text" label="Username" />
+            {waiting && <span>Checking...</span>}
+        </>
+    )
+}
+
+const SignupForm = () => (
+    <Form validationSchema={schema} mode="onChange" onSubmit={console.log}>
+        <UsernameField />
+    </Form>
+)
+```
+
+The check is never asked about an empty value, a verdict about a value the user has moved on from
+cannot decide the current one, and a check that throws fails open, so a network blip leaves the
+field submittable. Outside a form, parse through `withAsyncChecks(schema)`.
+
+### Cross-field rules
+
+Confirm-password, date ranges and "one of these is required" go through form-level validators:
+the `formLevelValidators` prop on `BasicForm`, or `useFormLevelValidators` to refine a schema
+yourself. Each gets the whole form object and a `path` to put its error on.
+
+## Submitting
+
+```tsx
+import { SchemaForm } from '@react-formkit/core'
+
+<SchemaForm
+    config={orderConfig}
+    onSubmit={createOrder}
+    onSuccess={(order) => navigate(`/orders/${order.id}`)}
+    successContent={<p>Thanks - your order is on its way.</p>}
+    loadingOverlay
+/>
+```
+
+- `loadingOverlay` (on `BasicForm` and `SchemaForm`) blocks the form while the handler runs: it
+  paints above the form, takes it out of pointer events, and holds keyboard focus until it closes,
+  when focus returns to the control that had it.
+- `onSuccess(result, data)` runs once `onSubmit` has resolved, with whatever it returned.
+- `successContent` takes the form's place after a successful submit; `keepFormOnSuccess` keeps the
+  form and shows it alongside.
+
+Neither side runs when the schema rejects the form or the handler throws.
+
+## Groups, repeated groups and conditional fields
 
 ```tsx
 const config: FormConfig = [
-    { name: 'hasAddress', type: 'checkbox', label: 'I have a mailing address' },
-    { name: 'street', type: 'text', label: 'Street', showWhen: { field: 'hasAddress', is: true } },
-]
-```
-
-A config-driven conditional field is validated only while it is visible, and its value is
-dropped when it hides - so a required field inside a collapsed branch can neither block submit
-with an unreachable error nor smuggle a stale value into the payload.
-
-The same thing outside a config, around any subtree:
-
-```tsx
-<ConditionalField when="hasAddress" is={true} clear="street">
-    <FormField name="street" type="text" label="Street" />
-</ConditionalField>
-```
-
-`clear` is opt-in here and takes a field name or a list of them. Without it the branch keeps
-its values while hidden, which is what you want when a branch is only collapsed for space.
-Validation of a hand-written schema is yours to make conditional; the automatic half applies to
-`showWhen` in a config.
-
-### Grouped fields
-
-A `group` holds several fields as one object value:
-
-```tsx
-const config: FormConfig = [
+    { name: 'hasAddress', type: 'checkbox', label: 'Ship to an address' },
     {
         name: 'address',
         type: 'group',
         label: 'Address',
-        description: 'Where the order is delivered',
         layout: 'row',
+        showWhen: { field: 'hasAddress', is: true },
         fields: [
             { name: 'city', type: 'text', label: 'City', validation: ['required'] },
             { name: 'postcode', type: 'text', label: 'Postcode' },
         ],
     },
-]
-// submits { address: { city, postcode } }
-```
-
-The schema and the defaults nest the same way, an error lands on the child's own path
-(`address.city`), and groups nest inside groups. A child's `name` only has to be unique inside its
-group, and a child's `showWhen` watches a sibling in the same group.
-
-The group renders as a `<fieldset>`: `label` is its legend, `description` sits under the legend
-and describes the fieldset, and `layout` is `'stack'` (the default, one child under another) or
-`'row'` (side by side). A `showWhen` on the group itself watches a sibling of the group and works
-like a field's: the whole group shows and validates only while the condition holds, and its value
-is dropped when it hides.
-
-Without a config, `CompositeField` is the same fieldset. Its children name their own paths, and a
-render function receives the group's `name` to build them from:
-
-```tsx
-<CompositeField name="stay" label="Stay" layout="row">
-    {({ name }) => (
-        <>
-            <FormField name={`${name}.from`} type="date" label="From" />
-            <FormField name={`${name}.to`} type="date" label="To" />
-        </>
-    )}
-</CompositeField>
-```
-
-It only lays the children out; the nested value is whatever the form's schema says about `stay`.
-
-### Repeated fields
-
-`FormFieldArray` repeats its children once per item in an array-valued field. It is a render
-prop, and the row it hands you carries the path prefix to build field names from:
-
-```tsx
-<FormFieldArray name="contacts" empty={<p>No contacts yet</p>}>
-    {({ name, index }) => (
-        <FormField name={`${name}.email`} type="email" label={`Email ${index + 1}`} />
-    )}
-</FormFieldArray>
-```
-
-Compose the name from `row.name` rather than writing `contacts.${index}` yourself - that is the
-one place a field array goes quietly wrong. Rows are keyed by react-hook-form's own row id, not
-by the index, so a later reorder moves a row rather than retyping two of them.
-
-Errors land on the row's own path, and the required indicator now reads the schema through that
-path too, so a `min(1)` inside the element schema marks the field in every row.
-
-Add, remove and reorder come with the row. Each row carries `remove`, `moveUp` and `moveDown`,
-plus `isFirst` / `isLast` so a row knows which of the two to offer; the array as a whole gets an
-`actions` slot with `append` and `count`:
-
-```tsx
-<FormFieldArray
-    name="contacts"
-    actions={({ append }) => (
-        <button type="button" onClick={() => append({ email: '' })}>
-            Add contact
-        </button>
-    )}
->
-    {({ name, remove, moveUp, isFirst }) => (
-        <>
-            <FormField name={`${name}.email`} type="email" label="Email" />
-            <button type="button" onClick={remove}>
-                Remove
-            </button>
-            <button type="button" onClick={moveUp} disabled={isFirst}>
-                Up
-            </button>
-        </>
-    )}
-</FormFieldArray>
-```
-
-The buttons are yours; the component supplies only the behaviour. `actions` renders in the empty
-state as well, because an add control that appears only once a row exists leaves an emptied array
-with no way back. A move past either end is refused rather than passed on. `append` takes the
-value a new row starts as - the component never sees the element schema, so it cannot invent one.
-
-In a config, an `array` entry is the same thing described as data - a group repeated once per
-item:
-
-```tsx
-const config: FormConfig = [
     {
         name: 'contacts',
         type: 'array',
@@ -370,30 +318,27 @@ const config: FormConfig = [
         ],
     },
 ]
+// submits { hasAddress, address: { city, postcode }, contacts: [{ name, email }, ...] }
 ```
 
-It submits `{ contacts: [{ name, email }, ...] }` and validates every item against its `fields`,
-with an error on the item's own path (`contacts.1.name`). Each item renders as a fieldset named
-`Contact 1`, `Contact 2` and so on, with a remove button, and the list ends in an add button. The
-config knows the item shape, so a new item starts from each field's default, and so does any field
-a `defaultValue` item leaves out. A child's `showWhen` watches a sibling inside its own item; the
-entry's own `showWhen` hides, skips and drops the whole array. `layout` lays out one item's fields,
-and `addLabel` / `removeLabel` default to `Add` and `Remove`.
+- A `group` holds its fields as one object value and renders as a `<fieldset>`; errors land on the
+  child's own path (`address.city`).
+- An `array` repeats its fields once per item, with add and remove controls drawn for you; a new
+  item starts from each field's default.
+- `showWhen` (`is`, `isNot` or a `test` predicate) shows a field, group or array only while a
+  sibling matches. A hidden entry is not validated and is left out of the submitted values, so a
+  required field in a collapsed branch cannot block submit.
 
-### Choosing how a field renders
+JSX forms have the same three pieces: `CompositeField`, `FormFieldArray` (a render prop handing you
+each row's path, `remove`, `moveUp` and `moveDown`, with `append` in its `actions` slot) and
+`ConditionalField`, where clearing a hidden branch's values is opt-in through `clear`.
 
-`ConfigFields` does not render controls itself. It resolves each field to a *renderer* - a
-component handed `{ field, required }` - and renders that. Supply none and it uses the native
-one, which is the same Field/Control stack a JSX form goes through, so the default behaviour is
-unchanged.
+## Your own components
 
-A registry is a `fallback` plus an optional `byType` map. `fallback` covers every type `byType`
-does not name, so a lookup can never come back empty and a registry lists only the types it means
-to take over:
+A registry is a `fallback` plus an optional `byType` map, and lists only the types it takes over:
 
 ```tsx
 import {
-    ConfigFields,
     FormField,
     NativeFieldRenderer,
     RendererProvider,
@@ -417,114 +362,38 @@ const renderers: FieldRendererRegistry = {
 </RendererProvider>
 ```
 
-**A renderer has to register the field.** Going through `FormField` is what connects it to
-react-hook-form. A renderer that only paints markup leaves you an input the form never reads: its
-key is still in the schema and still seeded from the defaults, so it validates that default and
-nothing typed into it reaches the payload. Wrap `FormField`, or call `useController` yourself.
+A renderer has to register its field, by wrapping `FormField` or calling `useController`, or what
+is typed never reaches the payload. `showWhen` is applied outside the renderer, so a renderer gets
+conditional visibility for free. A nested provider replaces the registry above it rather than
+merging with it. Groups and arrays have their own registry entries (`group`, `array`, `arrayItem`).
 
-For one list rather than a subtree, pass the registry straight to the component:
+## Controls
 
-```tsx
-<ConfigFields config={fields} renderers={renderers} />
-```
+| Type | Component | Notes |
+|---|---|---|
+| `text` | `TextInput` | |
+| `numeric` | `NumericInput` | empty value handled |
+| `textarea` | `TextareaInput` | |
+| `select` | `SelectInput` | typed options |
+| `checkbox` | `CheckboxInput` | boolean |
+| `checkbox-group` | `CheckboxGroup` | array of option values |
+| `radio` | `RadioGroup` | |
+| `switch` | `SwitchInput` | boolean |
+| `password` | `PasswordInput` | show/hide toggle |
+| `email` | `EmailInput` | |
+| `url` | `UrlInput` | |
+| `date`, `time`, `datetime` | `DateInput`, `TimeInput`, `DateTimeInput` | browser pickers |
+| `multiselect` | `MultiSelectInput` | react-select |
+| `autocomplete` | `AutocompleteInput` | datalist suggestions |
+| `multi-autocomplete` | `MultiAutocompleteInput` | tags, type + Enter |
+| `phone` | `PhoneInput` | country code, react-phone-input-2 |
 
-The prop wins over whatever the provider supplies.
-
-**A nested provider replaces the registry above it rather than merging with it.** An inner
-registry with no `byType` sends every field to its own `fallback`, including the types the outer
-one named. Merging would quietly route a type to an adapter the inner registry was chosen to
-replace.
-
-**`showWhen` is applied outside the renderer.** `ConfigFields` keeps the conditional wrapper, so a
-renderer that has never heard of conditions still gets the show and hide, the clear-on-hide, and
-the `required` flag that a conditional field's deliberately lenient schema key cannot supply.
-
-A renderer gets the field as the config wrote it. Reading `field.type` is how one component can
-cover several types; anything it does not handle belongs in `byType` under another renderer.
-
-A `group` entry goes to the registry's `group` renderer, a component taking `{ group, children }`
-where `group.name` is the group's full path and `children` are its fields already rendered. A
-registry without `group` renders groups through `NativeGroupRenderer`, the native fieldset.
-
-An `array` entry goes to two: `array`, taking `{ array, children, append, count }`, draws the list
-around its rendered items and the add control, and `arrayItem`, taking `{ array, item, children }`,
-draws one item, where `item` is the same row `FormFieldArray` hands you (`name`, `index`, `remove`,
-`moveUp`, `moveDown`, `isFirst`, `isLast`). `NativeArrayRenderer` and `NativeArrayItemRenderer`
-cover whichever a registry leaves out.
-
-### Mantine
-
-`@react-formkit/core/mantine` exports `mantineRenderers`, a registry that renders every control
-type but `phone` with a Mantine component, and sends `phone` to `NativeFieldRenderer`, since
-Mantine has no phone input:
-
-| Type | Mantine component |
-|---|---|
-| `text`, `email`, `url` | `TextInput` of that type |
-| `date`, `time`, `datetime` | `TextInput` of type `date`, `time`, `datetime-local` |
-| `numeric` | `NumberInput` |
-| `textarea` | `Textarea` |
-| `password` | `PasswordInput` |
-| `select` | `Select` |
-| `multiselect` | `MultiSelect` |
-| `autocomplete` | `Autocomplete` |
-| `multi-autocomplete` | `TagsInput` |
-| `checkbox` | `Checkbox` |
-| `checkbox-group` | `Checkbox.Group` |
-| `radio` | `Radio.Group` |
-| `switch` | `Switch` |
-| a `group` entry | `Fieldset`, children in a `Stack`, or a `Group` for `layout: 'row'` |
-| an `array` entry | a `Fieldset` of item `Fieldset`s, `Button`s to add and remove |
-
-It needs a `MantineProvider` above it, like any Mantine component:
-
-```tsx
-import '@mantine/core/styles.css'
-import { MantineProvider } from '@mantine/core'
-import { RendererProvider } from '@react-formkit/core'
-import { mantineRenderers } from '@react-formkit/core/mantine'
-
-<MantineProvider>
-    <RendererProvider renderers={mantineRenderers}>
-        <SignupForm />
-    </RendererProvider>
-</MantineProvider>
-```
-
-Each input is registered through `useController`, so what is entered reaches the payload, the
-required asterisk is read from the schema the same way the native label's is, and a schema error
-shows as the input's `error`. A field's `description` goes in the input's `description` slot, and
-the input reads it and any error as its accessible description; the native renderer shows the same
-text under the control, where it shows an error. The select's `data` is the field's `options`: it submits the chosen
-option's `value`, and `null` while nothing is chosen; the radio group does the same with one
-`Radio` per option. The multiselect and the checkbox group submit an array of the chosen option
-values, `[]` while nothing is chosen. The autocomplete and the tags input suggest the options'
-labels but take free text, so they submit what is in the box: a string for the autocomplete, an
-array of tags for the tags input, which keeps a tag still being typed when focus leaves it, as the
-native one does. The checkbox and the switch submit a boolean and carry no asterisk, as the native
-ones do not. The number input submits a number, and `undefined`
-rather than `0` once emptied; a value still being typed, such as `1.`, is held as the string
-Mantine reports until the config schema coerces it on submit. The date, time and datetime inputs
-are the browser's own pickers in a Mantine wrapper, so `@mantine/dates` and `dayjs` are not
-needed: they submit the browser's strings (`YYYY-MM-DD`, `HH:MM`, `YYYY-MM-DDTHH:MM`), as the
-native controls do, and `''` while empty.
-Each renderer is exported on its own too (`MantineTextRenderer`, `MantineRadioRenderer`,
-`MantineGroupRenderer`, `MantineArrayRenderer`, `MantineArrayItemRenderer` and so on, one per
-entry in the table), for a registry of your own.
-
-### Known limitations
-- A changed `defaultValue` in a config updates the returned `defaults` but does not reseed a form that is already mounted.
-- Duplicate field names in a config throw rather than resolving to the last one.
-- `required` is not yet enforced across all field types, and non-required fields are not made optional.
-- A config `array` takes no rules of its own, so a minimum or maximum item count needs a hand-written schema.
-- A hidden `showWhen` field in a config is absent from the submitted values rather than present and empty, whether it was never shown or shown and then hidden. A standalone `ConditionalField` drops only the names in `clear`, and only when its branch hides.
-- Async and cross-field rules are not part of the config schema (use `useFormLevelValidators`).
-- The Mantine adapter covers every control type but `phone`, which still renders through the native control.
-- The loading overlay is styled inline, `z-index: 10` included, so `.fk-form-loading-overlay` can add to it but cannot restyle what is set there.
+`select`, `multiselect`, `radio` and `checkbox-group` take `options`, each a plain value or a
+`{ label, value }` pair.
 
 ## Theming
 
-Styling is driven by CSS custom properties. Override them in your own `:root` (or any scope):
+The native controls are styled through CSS custom properties. Override them in any scope:
 
 ```css
 :root {
@@ -537,7 +406,8 @@ Styling is driven by CSS custom properties. Override them in your own `:root` (o
 }
 ```
 
-To set them from code, describe the theme as a `FormTheme` and turn it into a `style` object with `themeToCssVars`. Every key is optional, and an unset key is left out, so the value from the enclosing scope still applies:
+From code, `themeToCssVars` turns a `FormTheme` into a `style` object, leaving unset keys to the
+enclosing scope; `defaultTheme` holds the defaults:
 
 ```tsx
 import { Form, themeToCssVars, type FormTheme } from '@react-formkit/core'
@@ -558,31 +428,52 @@ const brand: FormTheme = { focusColor: '#2b6cb0', radius: '6px' }
 | `readonlyBg` | `--fk-readonly-bg` | `#fafafa` |
 | `radius` | `--fk-radius` | `4px` |
 
-`defaultTheme` holds the defaults as a `FormTheme`, for spreading a change over them.
+There is no theme provider and no bundled dark mode: the variables cascade, so dark mode is the
+same override under your own selector. The Mantine adapter never reads a `--fk-*` property; it is
+themed through `MantineProvider`. Among the native controls, the checkbox, radio and
+checkbox-group, the label and the field message do not read the variables yet.
 
-**The variables theme the native controls only.** The Mantine adapter renders Mantine's own inputs, so it is themed through `MantineProvider` and never reads a `--fk-*` property; a mixed form (the `phone` control falls back to the native one) takes each half's theme separately. Among the native controls, the text-like inputs, select, autocomplete, switch and the group fieldset read the variables; the checkbox, radio and checkbox-group controls, the label and the field message do not, so they keep their own styles.
+## Known limitations
 
-There is no theme provider, no `theme` prop and no bundled presets or dark mode. Because the variables cascade, a preset is a plain rule you write, and dark mode is the same override under your own selector:
+- The native controls' stylesheet is built into the package (`dist/core.css`) but not yet exposed
+  through its `exports` map, so an app cannot import it by package path.
+- `required` is not yet enforced across every field type, and non-required fields are not made
+  optional.
+- Async and cross-field rules are not part of the config schema: a config's `validation` list has
+  no way to express `asyncCheck` or a form-level rule.
+- A config `array` takes no rules of its own, so a minimum or maximum item count needs a
+  hand-written schema.
+- A changed `defaultValue` in a config updates the returned `defaults` but does not reseed a form
+  that is already mounted, and duplicate field names in a config throw.
+- A hidden `showWhen` field in a config is absent from the submitted values, whether it was never
+  shown or shown and then hidden. A standalone `ConditionalField` drops only the names in `clear`,
+  and only when its branch hides.
+- The Mantine adapter covers every control type but `phone`, which renders through the native
+  control. Any other component library means writing the renderers.
+- The loading overlay is styled inline, `z-index: 10` included, so `.fk-form-loading-overlay` can
+  add to it but cannot restyle what is set there.
 
-```css
-.dark {
-    --fk-border-color: #3a3f4b;
-    --fk-disabled-bg: #23262d;
-    --fk-readonly-bg: #1d2026;
-}
-```
+## For coding agents and contributors
 
-## Dev
+- [CLAUDE.md](CLAUDE.md): how to write application code with the library, the mistakes to avoid
+  and the full behaviour notes. It ships in the package.
+- [AGENTS.md](AGENTS.md): how to change the library - the checks that have to pass, where each kind
+  of change belongs, and the rules not visible from the call site.
+- [llms.txt](llms.txt): the short index of the API surface.
+- [docs/agent-cost.md](docs/agent-cost.md): what a coding agent cost to build two small forms with
+  the installed package, measured.
+
+## Development
 
 ```bash
 npm install
-npm run dev    # playground
-npm test       # vitest
-npm run build  # library build
+npm run dev        # playground
+npm test           # vitest
+npm run lint
+npm run typecheck
+npm run build      # library build, with type declarations for the root and /mantine entries
 ```
 
 ## Status
 
-Active development. Core form system, validation, cross-field rules, and the full control set are functional. The package ships type declarations for the root and `/mantine` entries.
-
-What a coding agent costs to build a form with this package, measured on two tasks: [docs/agent-cost.md](docs/agent-cost.md).
+Version 0.2.2, pre-1.0: the API can still change between minor versions. MIT licensed.
