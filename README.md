@@ -367,6 +367,8 @@ is typed never reaches the payload. `showWhen` is applied outside the renderer, 
 conditional visibility for free. A nested provider replaces the registry above it rather than
 merging with it. Groups and arrays have their own registry entries (`group`, `array`, `arrayItem`).
 
+[docs/renderers.md](docs/renderers.md) builds a full renderer set for another component kit.
+
 ## Controls
 
 | Type | Component | Notes |
