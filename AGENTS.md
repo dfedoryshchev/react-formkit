@@ -369,6 +369,11 @@ instead of through a portal. Files run sequentially (`fileParallelism: false`) t
 `tests/` mirrors `src/` by area, and a new test belongs in the existing file for its area when
 one exists.
 
+A claim about a component's props is a type test: a `*.test-d.tsx` file next to its area, using
+`expectTypeOf`. `npm test` type-checks those files (and only those) through
+`tsconfig.typecheck.json`; the ordinary test files are never type-checked, by `tsc` or by vitest,
+because the root `tsconfig.json` includes `src` alone.
+
 **Write the failing test first and check that it fails for the reason you think.** A test
 written after the change passes for reasons nobody has verified. When a change could plausibly
 break an existing behaviour, pin that behaviour with its own test in the same commit - for

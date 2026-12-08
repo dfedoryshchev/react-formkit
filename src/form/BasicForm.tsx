@@ -9,7 +9,7 @@ import { MessageOverrides, resolveMessages, withMessages } from '@/validation/me
 import { withAsyncChecks } from '@/validation/validators/async.validators'
 import FormLoadingOverlay from './FormLoadingOverlay'
 
-interface BasicFormProps {
+export interface BasicFormProps {
     // Whatever this resolves to is handed to onSuccess, so a handler that
     // returns the created record can pass it straight to the next step.
     onSubmit: (data: any) => any

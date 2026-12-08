@@ -13,6 +13,11 @@ export default defineConfig({
         setupFiles: ['./tests/setup.ts'],
         // run files sequentially - avoids jsdom worker-timeout flakiness here.
         fileParallelism: false,
+        typecheck: {
+            enabled: true,
+            include: ['tests/**/*.test-d.{ts,tsx}'],
+            tsconfig: './tsconfig.typecheck.json',
+        },
         coverage: {
             provider: 'v8',
             include: ['src/**/*.{ts,tsx}'],

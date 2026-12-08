@@ -1,21 +1,10 @@
 import React, { ReactNode } from 'react'
-import { UseFormProps } from 'react-hook-form'
-import { ZodType } from 'zod'
-import BasicForm from './BasicForm'
+import BasicForm, { BasicFormProps } from './BasicForm'
 import withSubmitButton from './withSubmitButton'
-import { MessageOverrides } from '@/validation/messages'
 
-interface FormProps {
-    onSubmit: (data: any) => any
-    validationSchema?: ZodType | (() => ZodType)
-    defaultValues?: Record<string, any>
+interface FormProps extends Omit<BasicFormProps, 'children'> {
     buttonLabel?: string
     children?: ReactNode
-    messages?: MessageOverrides
-    mode?: UseFormProps['mode']
-    onSuccess?: (result: any, data: any) => void
-    successContent?: ReactNode
-    keepFormOnSuccess?: boolean
 }
 
 const FormWithButton = withSubmitButton(BasicForm)
