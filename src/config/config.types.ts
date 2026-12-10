@@ -24,6 +24,7 @@ export interface FieldConfig {
     options?: Option[]
     validation?: ValidationDescriptor[]
     disabled?: boolean
+    readOnly?: boolean
     // Render this field only while a sibling field matches the condition.
     showWhen?: FieldCondition
 }

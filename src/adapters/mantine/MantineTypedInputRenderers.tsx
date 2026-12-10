@@ -25,6 +25,7 @@ const typedInputRenderer = (inputType: string, displayName: string): FieldRender
                 description={field.description}
                 placeholder={field.placeholder}
                 disabled={field.disabled}
+                readOnly={field.readOnly}
                 withAsterisk={required ?? schemaRequired}
                 error={error?.message}
             />

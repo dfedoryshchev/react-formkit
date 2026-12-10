@@ -23,6 +23,7 @@ export const MantinePasswordRenderer: React.FC<FieldRenderProps> = ({ field, req
             description={field.description}
             placeholder={field.placeholder}
             disabled={field.disabled}
+            readOnly={field.readOnly}
             withAsterisk={required ?? schemaRequired}
             error={error?.message}
         />

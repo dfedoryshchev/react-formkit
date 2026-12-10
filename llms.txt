@@ -122,8 +122,8 @@ entry point, `@react-formkit/core/mantine`, so that `@mantine/core` stays an opt
   literal with unchanged content returns the same defaults and schema; a changed rule, message,
   pattern, condition or default rebuilds the one value that reads it. **Functions (`showWhen.test`)
   compare by identity**, so an inline arrow rebuilds the schema every render - hoist it. A new
-  `defaultValue` does not reseed a mounted form. `label`, `placeholder`, `description`, `options`
-  and `disabled` feed neither value; `fields` is the caller's own array handed back. A duplicate
+  `defaultValue` does not reseed a mounted form. `label`, `placeholder`, `description`, `options`,
+  `disabled` and `readOnly` feed neither value; `fields` is the caller's own array handed back. A duplicate
   `name` throws during render - `useFormFromConfig: duplicate field name(s): <names>` - rather than
   letting the last field win in the defaults and the schema separately.
 - [src/config/ConfigFields.tsx](src/config/ConfigFields.tsx): resolves each field to a renderer -
@@ -139,7 +139,10 @@ entry point, `@react-formkit/core/mantine`, so that `@mantine/core` stays an opt
   browser types submitting the browser's strings, so it needs no `@mantine/dates`. Its
   `autocomplete` and `multi-autocomplete` suggest option labels and submit free text. A field's
   `description` fills each Mantine input's `description` slot beside its `error`; the native
-  renderer shows it under the control, where it shows an error.
+  renderer shows it under the control, where it shows an error. A field's `readOnly` locks the
+  text-entry types (text, email, url, password, numeric, textarea, autocomplete, date, time,
+  datetime) on both renderers, and Mantine's `select`, `multiselect` and `multi-autocomplete` too;
+  the toggles ignore it, so use `disabled` there.
 - [src/field/ConditionalField.tsx](src/field/ConditionalField.tsx): conditions are `is`, `isNot`
   or a `test` predicate. In a config, a hidden field's value is dropped; with the standalone
   component, clearing is opt-in via `clear`.

@@ -5,12 +5,13 @@ interface DateTimeInputProps {
     value: string
     onChange: (value: string) => void
     disabled?: boolean
+    readOnly?: boolean
     min?: string
     max?: string
 }
 
 const DateTimeInput = forwardRef<HTMLInputElement, DateTimeInputProps>(
-    ({ value, onChange, disabled, min, max }, ref) => {
+    ({ value, onChange, disabled, readOnly, min, max }, ref) => {
         return (
             <div className="custom-datetime-input">
                 <input
@@ -19,6 +20,7 @@ const DateTimeInput = forwardRef<HTMLInputElement, DateTimeInputProps>(
                     value={value || ''}
                     onChange={(e) => onChange(e.target.value)}
                     disabled={disabled}
+                    readOnly={readOnly}
                     min={min}
                     max={max}
                 />

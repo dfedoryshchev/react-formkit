@@ -18,6 +18,7 @@ export const NativeFieldRenderer: React.FC<FieldRenderProps> = ({ field, require
         description={field.description}
         options={field.options as any}
         disabled={field.disabled}
+        readOnly={field.readOnly}
         required={required}
     />
 )

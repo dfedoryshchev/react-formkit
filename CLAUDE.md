@@ -123,7 +123,7 @@ const hasZip = (v: unknown) => v !== ''
 ```
 
 A new `defaultValue` reaches the returned `defaults`, not the values of a form that is already
-mounted. `label`, `placeholder`, `description`, `options` and `disabled` feed neither derived value - `fields` is
+mounted. `label`, `placeholder`, `description`, `options`, `disabled` and `readOnly` feed neither derived value - `fields` is
 the array handed straight back, so those are read fresh every render.
 
 **Do not repeat a field name in a config.** `useFormFromConfig` throws during render rather than
@@ -447,7 +447,11 @@ them and do not expect a `Date` in the payload. A config `group` renders as a Ma
 children in a `Stack`, or a `Group` for `layout: 'row'`; a config `array` is a `Fieldset` of item
 `Fieldset`s with Mantine `Button`s to add and remove. A field's
 `description` lands in each input's Mantine `description` slot and a schema error in its `error`
-slot, both read by the input; put help text there rather than in the `label`. **Import it from
+slot, both read by the input; put help text there rather than in the `label`. A field's `readOnly`
+locks the text-entry types (text, email, url, password, numeric, textarea, autocomplete, date, time,
+datetime) here and on the native stack alike, and Mantine's `select`, `multiselect` and
+`multi-autocomplete` too; checkbox, switch, radio and checkbox-group ignore it, so use `disabled` for
+those. **Import it from
 `@react-formkit/core/mantine`, never from the package root** - the root does not export it, which is
 what keeps `@mantine/core` optional for apps that do not use it.
 
