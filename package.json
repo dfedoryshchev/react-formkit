@@ -1,6 +1,6 @@
 {
   "name": "@react-formkit/core",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "scripts": {
     "dev": "vite dev/",
     "format": "prettier --write \"src/**/*.{ts,tsx,scss}\"",

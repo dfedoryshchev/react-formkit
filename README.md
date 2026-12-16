@@ -478,4 +478,4 @@ npm run build      # library build, with type declarations for the root and /man
 
 ## Status
 
-Version 0.2.2, pre-1.0: the API can still change between minor versions. MIT licensed.
+Version 0.3.0, pre-1.0: the API can still change between minor versions. MIT licensed.

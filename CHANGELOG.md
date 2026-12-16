@@ -2,6 +2,31 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.3.0 - 2026-12-16
+
+### Added
+- Mantine adapter at `@react-formkit/core/mantine` (`mantineRenderers`): every control type except `phone`, which falls back to the native control; `@mantine/core` and `@mantine/hooks` are optional peers
+- Renderer seam: `ConfigFields` resolves each field through a renderer registry (`RendererProvider`, a `renderers` prop, `NativeFieldRenderer`), so a config can render with your own components
+- Config: `group` entries (`CompositeField` for hand-written forms) and `array` entries (repeated groups with add / remove / reorder), each with its own renderer slot
+- Config: `description` and `readOnly` on a field, in the native and Mantine renderers
+- `SchemaForm`: a config and its fields in one element, with per-form `messages`
+- Theme primitives on CSS variables: `themeToCssVars`, `defaultTheme` and `FormTheme`
+- Type declarations are generated and published
+- The agent guides (`CLAUDE.md`, `AGENTS.md`, `llms.txt`) ship in the package
+
+### Changed
+- The package is now `@react-formkit/core`
+- `zod` 4 is required (peer `^4.3.0`); `@hookform/resolvers` 5, 6 or 7 are accepted as peers
+- `useFormFromConfig` rebuilds the schema and defaults when a rule, message, condition or default changes, not only when a field name or type does
+
+### Fixed
+- Config: a field of an array-valued type (for example `multiselect`) could not submit, because its schema rejected its own control's value
+- Config: a conditional field that was never shown stays out of the submitted values
+- `Form`: a parent re-render no longer resets the form
+- `Form` / `BasicForm`: `resetOnSubmit` no longer hides the success content
+- `Form`: `loadingOverlay`, `resetOnSubmit` and `formLevelValidators` are accepted by its types
+- Validation: `required()` keeps its message when the value is missing
+
 ## 0.2.2 - 2026-09-13
 
 ### Added
