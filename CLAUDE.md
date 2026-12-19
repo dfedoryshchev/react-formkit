@@ -553,6 +553,13 @@ asked at all once the transform changes the value's type.
 
 ## Styling
 
+**Import the stylesheet once, at the app's entry point.** The package JavaScript does not pull it
+in, so the native controls render unstyled without it:
+
+```ts
+import '@react-formkit/core/styles.css'
+```
+
 Styling is CSS custom properties, not component props. Override them in any scope:
 
 ```css

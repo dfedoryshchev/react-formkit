@@ -26,7 +26,9 @@ Two ways to build a form, sharing one runtime:
   counterpart.
 
 Everything is exported from the package root except the Mantine renderers, which have their own
-entry point, `@react-formkit/core/mantine`, so that `@mantine/core` stays an optional peer.
+entry point, `@react-formkit/core/mantine`, so that `@mantine/core` stays an optional peer. The
+native controls' stylesheet is not imported by the JavaScript; an app imports it once as
+`@react-formkit/core/styles.css`.
 
 ## Docs
 

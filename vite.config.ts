@@ -39,6 +39,7 @@ export default defineConfig({
                 mantine: path.resolve(__dirname, 'src/adapters/mantine/index.ts'),
             },
             formats: ['es', 'cjs'],
+            cssFileName: 'core',
             fileName: (format, entryName) => `${entryName}.${format === 'es' ? 'mjs' : 'cjs'}`,
         },
         rollupOptions: {

@@ -79,7 +79,8 @@
       "types": "./dist/adapters/mantine/index.d.ts",
       "import": "./dist/mantine.mjs",
       "require": "./dist/mantine.cjs"
-    }
+    },
+    "./styles.css": "./dist/core.css"
   },
   "sideEffects": [
     "**/*.scss",

@@ -61,6 +61,15 @@ The peers are React 19, react-hook-form 7.58+, `@hookform/resolvers` 5.1+, 6 or 
 root imports `MultiSelectInput` and `PhoneInput` at the top level, so importing anything from
 `@react-formkit/core` resolves both, even in a form that uses neither control.
 
+The native controls' stylesheet is a separate file, not pulled in by the JavaScript. Import it once,
+next to your app's entry point:
+
+```ts
+import '@react-formkit/core/styles.css'
+```
+
+It holds the `--fk-*` defaults, the controls' own rules and the phone input's styles.
+
 For Mantine, add `@mantine/core` and `@mantine/hooks` 9. They are optional peers, reached only
 through `@react-formkit/core/mantine`; nothing on the package root imports Mantine.
 
@@ -395,7 +404,8 @@ merging with it. Groups and arrays have their own registry entries (`group`, `ar
 
 ## Theming
 
-The native controls are styled through CSS custom properties. Override them in any scope:
+The native controls are styled through CSS custom properties, declared in
+`@react-formkit/core/styles.css` (see [Install](#install)). Override them in any scope:
 
 ```css
 :root {
@@ -437,8 +447,6 @@ checkbox-group, the label and the field message do not read the variables yet.
 
 ## Known limitations
 
-- The native controls' stylesheet is built into the package (`dist/core.css`) but not yet exposed
-  through its `exports` map, so an app cannot import it by package path.
 - `required` is not yet enforced across every field type, and non-required fields are not made
   optional.
 - Async and cross-field rules are not part of the config schema: a config's `validation` list has
